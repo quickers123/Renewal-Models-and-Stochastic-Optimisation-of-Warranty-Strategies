@@ -1,0 +1,141 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{bm}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+
+
+\usepackage{draftwatermark}
+\SetWatermarkText{\textsf{DRAFT}} % text
+\SetWatermarkScale{5}             % size
+\SetWatermarkAngle{45}            % diagonal
+\SetWatermarkColor[gray]{0.90}    % light gray
+\title{Renewal Models and Stochastic Optimisation of Warranty Strategies\\\large}
+\author{Benjamin Russell Vickers}
+
+\begin{document}
+\maketitle
+
+
+\begin{abstract}
+We develop a reliability--economic framework for selecting cost--effective warranty terms for large device fleets. In continuous time, a coverage length $c>0$ induces renewal cycles of length $\tau=\min\{T,c\}$ for lifetime $T\sim F$, and we optimise the long-run average cost per unit time
+\[\displaystyle
+G(c)=\frac{\mathbb{E}[K(c)]}{\mathbb{E}[\tau]},\qquad \mathbb{E}[\tau]=\int_0^{c}\!\bar F(t)\,dt.
+\]
+Complementing this, we present a discrete-time \emph{age-replacement} formulation as a finite-state Markov chain, yielding closed-form stationary quantities and an average-cost criterion $g(N)$ over $N$ epochs of coverage. Failures are modelled under three intensity families (HPP, NHPP, Cox) to capture constant, time-varying, and heterogeneous risk. Deliverables include (i) analytic optimality conditions for $G(c)$, (ii) a Markov/age policy with transparent cost decomposition, (iii) censored-lifetime inference (Weibull/lognormal/gamma; NHPP/Cox), and (iv) a Monte Carlo toolbox with uncertainty quantification. A preliminary exponential/geometric derivation provides a closed-form break-even warranty price, demonstrating practical decision rules.
+\end{abstract}
+
+\section{Motivation and research questions}
+Modern institutions manage fleets of thousands of devices where optional extended warranties are marketed alongside statutory protections. The question is: \emph{how long should coverage be purchased (if at all) to minimise expected lifecycle cost subject to risk constraints?} Concretely:
+\begin{enumerate}[label=\textbf{(\roman*)}]
+  \item Given a lifetime model $F$ and a pricing schedule for coverage $w(c)$, what coverage length $c^*$ minimises $G(c)$? \\
+  \item How sensitive is $c^*$ to misspecification of $F$ (e.g., Weibull versus lognormal), to price schedules, and to downtime penalties? \\
+  \item How should we report uncertainty in $c^*$ under finite data, censoring, and covariates (device class, user type)?
+\end{enumerate}
+
+\section{Related literature (concise)}
+The optimisation of warranty policies sits at the interface of renewal theory, reliability, and applied stochastic control. Classical results give $\mathbb{E}[\tau]=\int_0^{c}\bar F(t)\,dt$ and $\mathbb{P}(T\le c)=F(c)$, enabling long-run average-cost criteria for age/censoring policies. Weibull models with increasing failure rate (IFR) are standard for electronics; alternatives like lognormal address multiplicative degradation. Simulation--optimisation is widely used when closed forms are unavailable. This project adapts these ideas to enterprise IT fleets with decision-ready outputs.
+
+\section{Model}
+\subsection*{Lifecycle and costs (renewal view)}
+Let $T\sim F$ with density $f$, survivor $\bar F=1-F$, and hazard $h=f/\bar F$. A warranty of length $c$ censors the cycle at $\tau=\min\{T,c\}$. Define per-cycle cost
+\[\displaystyle
+K(c)=w(c)+\mathbf{1}_{\{T\le c\}}\,C_{\mathrm{fail}}-\mathbf{1}_{\{T>c\}}\,S(c),
+\]
+so that $G(c)=\mathbb{E}[K(c)]/\mathbb{E}[\tau]$ with $\mathbb{E}[\tau]=\int_0^{c}\bar F(t)\,dt$. When $S\equiv0$, the first-order balance compares the marginal price of coverage $w'(c)$ to the marginal failure burden $C_{\mathrm{fail}}f(c)$, scaled by renewal time.
+
+\subsection*{Discrete-time age-replacement (Markov view)}
+Discretise time into epochs (e.g., months) and replace at failure or upon reaching age $N$. Let $T$ be the discrete lifetime and $A_j=\mathbb{P}(T\ge j)$. The stationary age distribution $(\pi_0,\ldots,\pi_{N-1})$ and long-run replacement rate are
+\[\displaystyle
+\pi_0=\frac{1}{\sum_{j=1}^{N} A_j},\qquad \pi_{N-1}=\frac{A_N}{\sum_{j=1}^{N} A_j},\qquad \text{Replacement rate}=\pi_0=\frac{1}{\mathbb{E}[\min(T,N)]}.
+\]
+With unit replacement cost $C$ and additional failure penalty $K$, the average cost per epoch is
+\[\displaystyle
+ g(N)=C\,\pi_0+K\,(\pi_0-\pi_{N-1}),
+\]
+providing a transparent discrete analogue to $G(c)$ when $N\approx c/\Delta$.
+
+\subsection*{Intensity models for failures}
+We consider nested families for failure intensity: (i) \textbf{HPP} with constant rate; (ii) \textbf{NHPP} with time-varying rate $\lambda(t;\theta)$ (time-change diagnostics); and (iii) \textbf{Cox} (doubly stochastic) with multiplicative frailty $\Theta$ for heterogeneity. These pair naturally with both the renewal and Markov views and support likelihood-based estimation under censoring.
+\subsection*{Lifecycle and costs}
+Let $T\sim F$ with density $f$, survivor $\bar F=1-F$, and hazard $h=f/\bar F$. A warranty of length $c$ censors the cycle at $\tau=\min\{T,c\}$. Define per-cycle cost
+\[\displaystyle
+K(c)\;=\; w(c)\; +\; \mathbf{1}_{\{T\le c\}}\,C_{\text{fail}}\; -\; \mathbf{1}_{\{T>c\}}\,S(c),
+\]
+where $w(c)$ is the fee, $C_{\text{fail}}$ collects repair/replacement and downtime penalties when failure occurs within coverage, and $S(c)$ optionally captures salvage/benefit when the device survives to $c$ (can be set to $0$). Then
+\[\displaystyle
+\mathbb{E}[K(c)]\;=\; w(c)\; +\; F(c)\,C_{\text{fail}}\; -\; \bar F(c)\,\mathbb{E}[S(c)\mid T>c].
+\]
+The long-run average cost is $G(c)=\mathbb{E}[K(c)]/\mathbb{E}[\tau]$ with
+\[\displaystyle
+\mathbb{E}[\tau] = \int_0^{c}\bar F(t)\,dt, \qquad \text{and}\qquad \frac{d}{dc}\,\mathbb{E}[\tau] = \bar F(c).
+\]
+
+\subsection*{First-order condition}
+If $w$ and $S$ are differentiable, a stationary point $c^*$ of $G$ satisfies
+\[\displaystyle
+G'(c)\propto \; \big(w'(c)+ C_{\text{fail}} f(c) - S'(c)\bar F(c) + S(c)f(c)\big)\,\mathbb{E}[\tau]\; -\; \big(w(c)+F(c)C_{\text{fail}}-\bar F(c)\,\mathbb{E}[S\mid T>c]\big)\,\bar F(c)=0.
+\]
+For $S\equiv0$ this reduces to a transparent trade-off between the \emph{marginal price of coverage} $w'(c)$ and the \emph{marginal failure burden} $C_{\text{fail}} f(c)$ scaled by renewal time. Monotonicity of $h$ (e.g., IFR for Weibull with shape $k>1$) yields uniqueness conditions.
+
+\section{Inference for lifetimes}
+Field data are typically right-censored by warranty or replacement schedules. We fit $F$ via maximum likelihood under censoring, comparing Weibull (shape $k$, scale $\lambda$), lognormal $(\mu,\sigma)$, and gamma $(\alpha,\beta)$. Model selection uses AIC/BIC and visual checks (QQ plots, hazard diagnostics). If devices are split by class or user, a hierarchical model or covariate-dependent scale (e.g., log-linear in covariates) absorbs heterogeneity. Uncertainty in $c^*$ is propagated either by the delta method on $G$ or by parametric bootstrap over $F$.
+
+\section{Computation and simulation}
+We implement a Python Monte Carlo engine that, given $(F,w,C_{\text{fail}},S)$, estimates $G(c)$ on a grid and locates $c^*$. Pseudocode per policy $c$:
+\begin{enumerate}[label=\textbf{(\alph*)}]
+  \item Simulate $T_1,\dots,T_M\stackrel{\text{i.i.d.}}{\sim}F$; set $\tau_i=\min\{T_i,c\}$.\\
+  \item Accumulate $K_i(c)$ and $\tau_i$; report $\hat G(c)=\sum_i K_i/\sum_i \tau_i$ with CIs from batching or the bootstrap.\\
+  \item Perform sensitivity sweeps over $w$, $C_{\text{fail}}$, device classes.
+\end{enumerate}
+This complements any closed-form analysis (e.g., $\mathbb{E}[\tau]=\int_0^{c}\bar F$; $F(c)$ available in closed form for Weibull and gamma).
+
+\section{Preliminary analytical illustration}
+For a Weibull$(k,\lambda)$ lifetime, $F(c)=1-\exp\{-(c/\lambda)^k\}$ and
+\[\displaystyle
+\mathbb{E}[\tau] = \int_{0}^{c} \exp\!\Big\{-\Big(\tfrac{t}{\lambda}\Big)^k\Big\}\,dt \;=\; \lambda\,\gamma\!\Big(1+\tfrac{1}{k},\big(\tfrac{c}{\lambda}\big)^k\Big),
+\]
+where $\gamma$ is the normalised lower incomplete gamma function (evaluate numerically). With $S\equiv0$ and differentiable $w$, the first-order balance reads
+\[\displaystyle
+w'(c)\;\approx\; C_{\text{fail}}\,f(c)\,\frac{\mathbb{E}[\tau]}{\mathbb{E}[\tau]+w(c)/\bar F(c)}\,\,,
+\]
+exhibiting how increasing hazard $h(c)$ nudges the optimum towards shorter $c$ unless the marginal price of coverage is small.
+
+\section{Preliminary exponential/geometric illustration (pricing)}
+Let failure per epoch be $q\in(0,1)$ (e.g., from an underlying exponential rate $\lambda$ over epoch length $\Delta$ with $q=1-e^{-\lambda\Delta}$). Under age-$N$ replacement,
+\[\displaystyle
+\pi_0=\frac{q}{1-(1-q)^N},\qquad \pi_{N-1}=\frac{q(1-q)^{N-1}}{1-(1-q)^N},\qquad 
+ g(N)=C\,\pi_0+K\,(\pi_0-\pi_{N-1}).
+\]
+If a warranty of $H$ epochs is priced at $p_{\mathrm w}$ with target retailer margin $m$ (per epoch), then a break-even price is
+\[\displaystyle
+ p_{\mathrm w}^*=(g(N)+m)\,H.
+\]
+This links empirical estimates of $q$ (or $\lambda$) to actionable pricing and horizon choices and complements the continuous-time optimisation of $G(c)$.
+
+\section{Planned data and validation}
+We will calibrate $F$ from real procurement/repair/retirement records (availability permitting) and cross-check with public asset-recycler datasets. Synthetic experiments (known $(k,\lambda)$) validate estimation and optimisation pipelines, followed by a case study (e.g., laptop fleet) producing a policy chart $c^*(\text{class})$ with uncertainty bands.
+
+\section{Alternative (step-function) representation}
+For completeness, a discrete-time surrogate encodes age via Heaviside steps. Let $h(x)$ denote the unit step and $\{\xi_i\}$ renewal epochs. Then the in-use age profile can be written
+\[\displaystyle
+f(x) = \sum_{i=0}^{N-1} (x-\xi_i)\,\big[h(x-\xi_i)-h(x-\xi_{i+1})\big],
+\]
+which is algebraically convenient for piecewise-constant hazards and for didactic links to renewal reward theory. We use this only as a pedagogical bridge; all estimation/optimisation proceeds in continuous time.
+
+\section{Expected outcomes and contributions}
+\begin{itemize}
+  \item A principled criterion $G(c)$ with uncertainty quantification for warranty selection.\\
+  \item Inference templates for censored lifetime data at device/fleet level (Weibull/lognormal/gamma, with diagnostics).\\
+  \item An open, reproducible Python toolbox for simulation and decision support.\\
+  \item A case study demonstrating cost/risk trade-offs and sensitivity to modelling choices.
+\end{itemize}
+
+\vspace{1em}
+\noindent\textbf{Status.} This document is an initial scaffold for the thesis proposal and application; sections will be expanded with a literature review, full derivations, and empirical results.
+
+\end{document}
